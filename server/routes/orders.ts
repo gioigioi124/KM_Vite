@@ -4,7 +4,7 @@ import { sql, poolPromise } from '../db.js';
 const router = Router();
 
 router.get('/', async (req, res) => {
-  const { fromDate, toDate } = req.query;
+  const { fromDate, toDate, customerId } = req.query;
 
   if (!fromDate || !toDate) {
     return res.status(400).json({
@@ -24,6 +24,7 @@ router.get('/', async (req, res) => {
                    Ma_Dt, UserName, TTien_Nt0
             FROM VP_2014.dbo.CtBH WITH (NOLOCK)
             WHERE Ngay_Ct >= @fromDate AND Ngay_Ct <= @toDate
+                  ${customerId ? "AND Ma_Dt = @customerId" : ""}
         ),
         CombinedData AS (
             SELECT h.Stt, h.Ngay_Ct, h.So_Ct, h.Ma_Ct, h.DienGiai_Base,
@@ -87,10 +88,15 @@ router.get('/', async (req, res) => {
             c.Stt0;
     `;
 
-    const result = await pool.request()
+    const request = pool.request()
       .input('fromDate', sql.Date, new Date(fromDate as string))
-      .input('toDate', sql.Date, new Date(toDate as string))
-      .query(query);
+      .input('toDate', sql.Date, new Date(toDate as string));
+      
+    if (customerId) {
+      request.input('customerId', sql.Char, customerId);
+    }
+    
+    const result = await request.query(query);
 
     res.json({
       status: 'success',

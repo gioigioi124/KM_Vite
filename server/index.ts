@@ -6,6 +6,7 @@ import ordersRoute from './routes/orders.js';
 import dbTestRoute from './routes/db-test.js';
 import checkKmRoute from './routes/check-km.js';
 import checkChargedRoute from './routes/check-charged.js';
+import customersRoute from './routes/customers.js';
 
 dotenv.config();
 
@@ -20,6 +21,7 @@ app.use('/api/orders', ordersRoute);
 app.use('/api/db-test', dbTestRoute);
 app.use('/api/check-km', checkKmRoute);
 app.use('/api/check-charged', checkChargedRoute);
+app.use('/api/customers', customersRoute);
 
 app.listen(port, () => {
   console.log(`Backend server is running on http://localhost:${port}`);

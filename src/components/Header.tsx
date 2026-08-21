@@ -1,29 +1,81 @@
-import { RefreshCw, Search } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { RefreshCw, Check, ChevronsUpDown } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 interface HeaderProps {
   fromDate: string;
   toDate: string;
-  onFromDateChange: (val: string) => void;
-  onToDateChange: (val: string) => void;
+  customerId?: string | null;
+  onFromDateChange: (date: string) => void;
+  onToDateChange: (date: string) => void;
+  onCustomerChange?: (customerId: string | null) => void;
   onUpdate: () => void;
-  loading: boolean;
+  loading?: boolean;
 }
 
 export function Header({
   fromDate,
   toDate,
+  customerId,
   onFromDateChange,
   onToDateChange,
+  onCustomerChange,
   onUpdate,
   loading,
 }: HeaderProps) {
+  const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  // Debounced search effect
+  useEffect(() => {
+    const timeoutId = setTimeout(async () => {
+      if (searchQuery.trim().length >= 2) {
+        setSearching(true);
+        const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+        try {
+          const res = await fetch(`${baseUrl}/api/customers/search?q=${encodeURIComponent(searchQuery)}`);
+          if (res.ok) {
+            const json = await res.json();
+            if (json.status === 'success') {
+              setCustomers(json.data);
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setSearching(false);
+        }
+      } else {
+        setCustomers([]);
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const selectedCustomer = customerId ? customers.find(c => c.Ma_Dt === customerId) || { Ma_Dt: customerId, Ten_Dt: customerId } : null;
+
   return (
-    <div className="flex flex-col sm:flex-row items-end gap-4 p-5 bg-card text-card-foreground rounded-2xl shadow-sm border border-border">
+    <div className="flex flex-col sm:flex-row gap-4 items-end bg-card p-4 rounded-md border border-border shadow-sm shrink-0">
       <div className="flex flex-col gap-2 w-full sm:w-auto">
-        <Label htmlFor="startDate">Từ ngày</Label>
+        <Label htmlFor="startDate">Từ Ngày</Label>
         <Input 
           type="date" 
           id="startDate" 
@@ -32,9 +84,8 @@ export function Header({
           onChange={(e) => onFromDateChange(e.target.value)}
         />
       </div>
-
       <div className="flex flex-col gap-2 w-full sm:w-auto">
-        <Label htmlFor="endDate">Đến ngày</Label>
+        <Label htmlFor="endDate">Đến Ngày</Label>
         <Input 
           type="date" 
           id="endDate" 
@@ -43,22 +94,82 @@ export function Header({
           onChange={(e) => onToDateChange(e.target.value)}
         />
       </div>
-      {/* ô tìm kiếm tên KH */}
 
       <div className="flex flex-col gap-2 w-full sm:w-auto flex-1">
-        <Label htmlFor="customerName">Tên KH</Label>
-        <Input placeholder="Nhập tên KH" className="w-full" />
+        <Label>Khách Hàng</Label>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            render={
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={open}
+                className="w-full justify-between"
+              />
+            }
+          >
+            {selectedCustomer ? (
+              <span className="truncate">{selectedCustomer.Ten_Dt} ({selectedCustomer.Ma_Dt})</span>
+            ) : (
+              <span className="text-muted-foreground">Tìm kiếm khách hàng...</span>
+            )}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </PopoverTrigger>
+          <PopoverContent className="w-[400px] p-0" align="start">
+            <Command shouldFilter={false}>
+              <CommandInput 
+                placeholder="Nhập mã, tên hoặc địa chỉ..." 
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+              />
+              <CommandList>
+                <CommandEmpty>
+                  {searching ? "Đang tìm kiếm..." : "Không tìm thấy khách hàng."}
+                </CommandEmpty>
+                <CommandGroup>
+                  {customers.map((customer) => (
+                    <CommandItem
+                      key={customer.Ma_Dt}
+                      value={customer.Ma_Dt}
+                      onSelect={(currentValue) => {
+                        const newId = currentValue === customerId ? null : currentValue;
+                        if (onCustomerChange) {
+                          onCustomerChange(newId);
+                        }
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          customerId === customer.Ma_Dt ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      <div className="flex flex-col overflow-hidden">
+                        <span className="font-medium truncate">{customer.Ten_Dt}</span>
+                        <span className="text-xs text-muted-foreground truncate">{customer.Ma_Dt} - {customer.Dia_Chi}</span>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </div>
-      {/* nút tìm kiếm */}
+
       <Button
         size="sm"
         variant="gradient"
         className="w-full sm:w-auto cursor-pointer"
+        onClick={() => {
+          if (onCustomerChange) onCustomerChange(null);
+          setSearchQuery("");
+        }}
       >
-        <Search className="size-4" />
-        <span>Tìm kiếm KH</span>
+        <span>Bỏ chọn KH</span>
       </Button>
-      {/* nút update dữ liệu */}
+
       <Button
         size="sm"
         variant="gradient"
