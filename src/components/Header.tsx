@@ -25,6 +25,7 @@ interface HeaderProps {
   onFromDateChange: (date: string) => void;
   onToDateChange: (date: string) => void;
   onCustomerChange?: (customerId: string | null) => void;
+  onCheckPromo?: () => void;
   onUpdate: () => void;
   loading?: boolean;
 }
@@ -36,6 +37,7 @@ export function Header({
   onFromDateChange,
   onToDateChange,
   onCustomerChange,
+  onCheckPromo,
   onUpdate,
   loading,
 }: HeaderProps) {
@@ -168,6 +170,15 @@ export function Header({
         }}
       >
         <span>Bỏ chọn KH</span>
+      </Button>
+
+      <Button
+        size="sm"
+        variant="secondary"
+        className="w-full sm:w-auto cursor-pointer"
+        onClick={onCheckPromo}
+      >
+        <span>Kiểm Tra KM</span>
       </Button>
 
       <Button

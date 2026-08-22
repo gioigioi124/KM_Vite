@@ -21,9 +21,10 @@ router.get('/', async (req, res) => {
         WITH FilteredHeader AS (
             SELECT Stt, Ngay_Ct, So_Ct, Ma_Ct,
                    ISNULL(Dien_Giai0, '') AS DienGiai_Base,
-                   Ma_Dt, UserName, TTien_Nt0
+                   Ma_Dt, UserName, TTien_Nt0, Ma_Nx
             FROM VP_2014.dbo.CtBH WITH (NOLOCK)
             WHERE Ngay_Ct >= @fromDate AND Ngay_Ct <= @toDate
+                  AND Ma_Ct = 'X1'
                   ${customerId ? "AND Ma_Dt = @customerId" : ""}
         ),
         CombinedData AS (
@@ -34,7 +35,7 @@ router.get('/', async (req, res) => {
                    CAST(NULL AS DECIMAL(18,2)) AS Gia,
                    CAST(NULL AS DECIMAL(18,2)) AS Tien,
                    h.TTien_Nt0 AS Tien_Nt2,
-                   h.Ma_Dt, h.UserName,
+                   h.Ma_Dt, h.UserName, h.Ma_Nx,
                    0 AS SortOrder,
                    CAST(NULL AS CHAR(20)) AS Stt0,
                    CAST(NULL AS DECIMAL(18,2)) AS He_So8
@@ -49,7 +50,7 @@ router.get('/', async (req, res) => {
                    a.Gia2 AS Gia,
                    a.Tien3 AS Tien,
                    a.Tien_Nt2,
-                   h.Ma_Dt, h.UserName,
+                   h.Ma_Dt, h.UserName, h.Ma_Nx,
                    1 AS SortOrder,
                    a.Stt0,
                    a.He_So8
@@ -77,7 +78,8 @@ router.get('/', async (req, res) => {
             c.He_So8,
             RTRIM(c.UserName) AS UserName,
             RTRIM(d.Ma_Nh_Dt) AS Ma_Nh_Dt,
-            RTRIM(c.Ma_Ct) AS Ma_Ct
+            RTRIM(c.Ma_Ct) AS Ma_Ct,
+            RTRIM(c.Ma_Nx) AS Ma_Nx
         FROM CombinedData c
         LEFT JOIN VTSYS.dbo.DmDt AS d WITH (NOLOCK) ON c.Ma_Dt = d.Ma_Dt
         LEFT JOIN VTSYS.dbo.DmVt AS v WITH (NOLOCK) ON c.Ma_Vt = v.Ma_Vt AND c.SortOrder = 1
